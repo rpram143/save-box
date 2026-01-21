@@ -7,11 +7,12 @@ import { Features } from './components/Features';
 import { Footer } from './components/Footer';
 import { Dashboard } from './components/Dashboard';
 import { Register } from './components/Register';
+import { Login } from './components/Login';
 import { AdminPortal } from './admin/AdminPortal';
 import { PageTransition } from './components/PageTransition';
 
 function App() {
-  const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<string | null>(localStorage.getItem('savebox_user'));
   const [isDark, setIsDark] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(window.location.hash === '#admin');
   const location = useLocation();
@@ -34,13 +35,7 @@ function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Check Local Storage for Persistence (Simple Session)
-  useEffect(() => {
-    const savedUser = localStorage.getItem('savebox_user');
-    if (savedUser) {
-      setCurrentUser(savedUser);
-    }
-  }, []);
+
 
   const toggleTheme = () => setIsDark(!isDark);
 
@@ -59,12 +54,16 @@ function App() {
     return <AdminPortal onExit={() => window.location.hash = ''} />;
   }
 
+  const showNavbarAndFooter = location.pathname !== '/dashboard';
+
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
-      <Navbar isDark={isDark} toggleTheme={toggleTheme} currentUser={currentUser} onLogout={handleLogout} />
-      <main>
+    <div className={`min-h-screen transition-colors duration-500 ${showNavbarAndFooter ? 'bg-white dark:bg-slate-900' : 'bg-slate-50 dark:bg-slate-950'}`}>
+      {showNavbarAndFooter && (
+        <Navbar isDark={isDark} toggleTheme={toggleTheme} currentUser={currentUser} onLogout={handleLogout} />
+      )}
+      <main className="w-full">
         <AnimatePresence mode="wait">
-          <div key={location.pathname}>
+          <div key={location.pathname} className="w-full">
             <Routes location={location}>
               <Route path="/" element={
                 <PageTransition>
@@ -77,6 +76,11 @@ function App() {
                   {currentUser ? <Navigate to="/dashboard" /> : <Register onLoginSuccess={handleLoginSuccess} />}
                 </PageTransition>
               } />
+              <Route path="/login" element={
+                <PageTransition>
+                  {currentUser ? <Navigate to="/dashboard" /> : <Login onLoginSuccess={handleLoginSuccess} />}
+                </PageTransition>
+              } />
               <Route path="/dashboard" element={
                 <PageTransition>
                   {currentUser ? <Dashboard currentUser={currentUser} onLogout={handleLogout} /> : <Navigate to="/" />}
@@ -87,7 +91,7 @@ function App() {
           </div>
         </AnimatePresence>
       </main>
-      <Footer />
+      {showNavbarAndFooter && <Footer />}
     </div>
   );
 }

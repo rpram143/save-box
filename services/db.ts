@@ -1,10 +1,13 @@
 import { db } from './firebase';
-import { doc, getDoc, setDoc, onSnapshot, updateDoc, arrayUnion, arrayRemove, collection, addDoc, query, where, orderBy, collectionGroup } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot, updateDoc, arrayUnion, arrayRemove, collection, addDoc, query, where, orderBy, collectionGroup, getDocs } from 'firebase/firestore';
 import { Goal, Transaction } from '../types';
 
 export interface UserProfile {
     phoneNumber: string;
     name?: string;
+    university?: string;
+    username?: string;
+    password?: string;
     joinDate: string;
     customPiggyImage?: string | null;
     balance: number;
@@ -55,12 +58,25 @@ export const saveboxService = {
         }
     },
 
+    // Find user by username (for login)
+    getUserByUsername: async (username: string): Promise<UserProfile | null> => {
+        const q = query(collection(db, USERS_COLLECTION), where("username", "==", username));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            return querySnapshot.docs[0].data() as UserProfile;
+        }
+        return null;
+    },
+
     // Create Profile for New User
-    createProfile: async (phoneNumber: string, name: string) => {
+    createProfile: async (phoneNumber: string, name: string, university: string, username: string, password?: string) => {
         const docRef = doc(db, USERS_COLLECTION, phoneNumber);
         const newProfile: UserProfile = {
             phoneNumber,
             name,
+            university,
+            username,
+            password,
             joinDate: new Date().toISOString(),
             balance: 0,
             customPiggyImage: null

@@ -3,46 +3,49 @@ import { PiggyBank, Twitter, Instagram, Linkedin } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-gray-900 text-white pt-16 pb-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-12 mb-12">
+    <footer className="bg-slate-950 text-white pt-24 pb-12 overflow-hidden relative">
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+      <div className="max-w-[1600px] mx-auto px-6 lg:px-12 relative z-10">
+        <div className="grid md:grid-cols-4 gap-16 mb-20">
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <PiggyBank className="h-8 w-8 text-emerald-400" />
-              <span className="text-2xl font-bold">SaveBox</span>
+            <div className="flex items-center space-x-2 mb-6">
+              <div className="p-2 bg-emerald-500 rounded-xl">
+                <PiggyBank className="h-6 w-6 text-white" />
+              </div>
+              <span className="text-2xl font-black tracking-tighter">SaveBox</span>
             </div>
-            <p className="text-gray-400 max-w-sm">
-              The smartest way to save for your dreams. AI-powered planning, goal visualization, and secure tracking in one app.
+            <p className="text-slate-400 max-w-sm text-lg font-medium leading-relaxed">
+              Redefining digital savings with AI-driven intelligence and beautiful interactions. Join the future of finance.
             </p>
           </div>
-          
+
           <div>
-            <h4 className="font-bold mb-4 text-emerald-400">Product</h4>
-            <ul className="space-y-2 text-gray-400">
-              <li><a href="#" className="hover:text-white">Features</a></li>
-              <li><a href="#" className="hover:text-white">Security</a></li>
-              <li><a href="#" className="hover:text-white">Pricing</a></li>
-              <li><a href="#" className="hover:text-white">Download</a></li>
+            <h4 className="font-black text-[10px] uppercase tracking-[0.2em] mb-8 text-emerald-400">Product</h4>
+            <ul className="space-y-4 text-slate-400 font-bold text-sm">
+              <li><a href="#features" className="hover:text-emerald-400 transition-colors tracking-wide">Features</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">Security</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">AI Advisor</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">Premium</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-bold mb-4 text-emerald-400">Company</h4>
-            <ul className="space-y-2 text-gray-400">
-              <li><a href="#" className="hover:text-white">About Us</a></li>
-              <li><a href="#" className="hover:text-white">Careers</a></li>
-              <li><a href="#" className="hover:text-white">Legal</a></li>
-              <li><a href="#" className="hover:text-white">Contact</a></li>
+            <h4 className="font-black text-[10px] uppercase tracking-[0.2em] mb-8 text-emerald-400">Legal</h4>
+            <ul className="space-y-4 text-slate-400 font-bold text-sm">
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">Privacy Policy</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">Terms of Service</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors tracking-wide">Cookie Policy</a></li>
             </ul>
           </div>
         </div>
-        
-        <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-500 text-sm">© 2024 SaveBox Inc. All rights reserved.</p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
-             <Twitter className="w-5 h-5 text-gray-400 hover:text-white cursor-pointer" />
-             <Instagram className="w-5 h-5 text-gray-400 hover:text-white cursor-pointer" />
-             <Linkedin className="w-5 h-5 text-gray-400 hover:text-white cursor-pointer" />
+
+        <div className="border-t border-slate-800 pt-12 flex flex-col md:flex-row justify-between items-center gap-8">
+          <p className="text-slate-500 text-sm font-bold tracking-tight">© 2026 SaveBox Digital. Made with 💚 for smart savers.</p>
+          <div className="flex space-x-8">
+            <Twitter className="w-5 h-5 text-slate-500 hover:text-emerald-400 cursor-pointer transition-colors" />
+            <Instagram className="w-5 h-5 text-slate-500 hover:text-emerald-400 cursor-pointer transition-colors" />
+            <Linkedin className="w-5 h-5 text-slate-500 hover:text-emerald-400 cursor-pointer transition-colors" />
           </div>
         </div>
       </div>

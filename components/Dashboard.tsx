@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Home, Target, History, User, Bell,
   Crown, Smartphone, Flame, LayoutDashboard,
   LogOut, TrendingUp, ArrowUpRight,
   ArrowDownLeft, Plus, Wallet, PieChart, Sparkles, ChevronRight,
-  QrCode, CreditCard, CheckCircle, X, ShieldCheck, Clock, Loader2
+  QrCode, CreditCard, CheckCircle, X, ShieldCheck, Clock, Loader2, PiggyBank
 } from 'lucide-react';
 import { getFinancialInsight } from '../services/gemini';
 import { GoalsTab } from './GoalsTab';
@@ -150,7 +151,7 @@ export const Dashboard: React.FC<{ currentUser: string, onLogout: () => void }> 
         }
       `}</style>
       {/* Mobile View */}
-      <div className="block lg:hidden h-[100dvh] w-full overflow-hidden">
+      <div className="block md:hidden h-[100dvh] w-full overflow-hidden">
         <MobileDashboard
           goals={goals}
           transactions={transactions}
@@ -165,7 +166,7 @@ export const Dashboard: React.FC<{ currentUser: string, onLogout: () => void }> 
       </div>
 
       {/* Desktop View */}
-      <div className="hidden lg:flex h-screen bg-gray-50 w-full font-sans text-gray-900">
+      <div className="hidden md:block min-h-screen w-full">
         <DesktopDashboard
           goals={goals}
           transactions={transactions}
@@ -616,6 +617,72 @@ const LockIcon = ({ className }: { className?: string }) => (
 );
 
 // ==========================================
+// DYNAMIC SVG PIGGY COMPONENT
+// ==========================================
+const PiggySvg: React.FC<{ scale: number, isAnimating: boolean }> = ({ scale, isAnimating }) => {
+  return (
+    <div
+      className={`relative transition-all duration-700 ease-spring ${isAnimating ? 'animate-happy' : ''}`}
+      style={{ transform: `scale(${scale})` }}
+    >
+      <svg width="300" height="240" viewBox="0 0 300 240" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-2xl">
+        {/* Shadow */}
+        <ellipse cx="150" cy="220" rx="100" ry="15" fill="black" fillOpacity="0.1" />
+
+        {/* Legs */}
+        <rect x="80" y="180" width="30" height="40" rx="15" fill="#FF8BA7" />
+        <rect x="190" y="180" width="30" height="40" rx="15" fill="#FF8BA7" />
+        <rect x="100" y="190" width="30" height="40" rx="15" fill="#FF6B8B" />
+        <rect x="170" y="190" width="30" height="40" rx="15" fill="#FF6B8B" />
+
+        {/* Tail */}
+        <path d="M250 120 C 280 100, 280 150, 260 140" stroke="#FF8BA7" strokeWidth="8" strokeLinecap="round" fill="none" />
+
+        {/* Body */}
+        <rect x="40" y="40" width="220" height="160" rx="80" fill="url(#piggyGradient)" />
+
+        {/* Ears */}
+        <path d="M70 50 L 50 10 L 100 35 Z" fill="#FF8BA7" stroke="#FF6B8B" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M230 50 L 250 10 L 200 35 Z" fill="#FF8BA7" stroke="#FF6B8B" strokeWidth="4" strokeLinejoin="round" />
+
+        {/* Eyes */}
+        <circle cx="90" cy="100" r="8" fill="#1A1A1A" />
+        <circle cx="170" cy="100" r="8" fill="#1A1A1A" />
+        <circle cx="93" cy="97" r="3" fill="white" />
+        <circle cx="173" cy="97" r="3" fill="white" />
+
+        {/* Snout */}
+        <rect x="105" y="115" width="50" height="35" rx="17.5" fill="#FF8BA7" stroke="#FF6B8B" strokeWidth="3" />
+        <circle cx="120" cy="132" r="5" fill="#FF6B8B" />
+        <circle cx="140" cy="132" r="5" fill="#FF6B8B" />
+
+        {/* Coin Slot */}
+        <rect x="125" y="40" width="50" height="8" rx="4" fill="#662D3D" fillOpacity="0.3" />
+
+        {/* Shine/Highlight */}
+        <path d="M80 60 C 100 50, 150 50, 180 60" stroke="white" strokeWidth="8" strokeLinecap="round" strokeOpacity="0.3" />
+
+        <defs>
+          <linearGradient id="piggyGradient" x1="40" y1="40" x2="260" y2="200" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFC2D1" />
+            <stop offset="1" stopColor="#FF8BA7" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* Floating Coin Animation during feeding */}
+      {isAnimating && (
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-20 animate-float-up">
+          <div className="w-10 h-10 bg-yellow-400 rounded-full border-4 border-yellow-500 flex items-center justify-center shadow-lg">
+            <span className="text-yellow-700 font-black text-xl">₹</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ==========================================
 // SHARED PIGGY BANK COMPONENT
 // ==========================================
 const PiggyBankInteract: React.FC<{
@@ -627,29 +694,13 @@ const PiggyBankInteract: React.FC<{
 }> = ({ initialBalance, fullScreen = false, customImage, currentUser, userName }) => {
   const [balance, setBalance] = useState(initialBalance);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [coins, setCoins] = useState<{ id: number, x: number, y: number, delay: number }[]>([]);
-  const [clickCoins, setClickCoins] = useState<{ id: number, left: number }[]>([]);
   const [customAmount, setCustomAmount] = useState('');
-
-  // Payment Modal State
   const [showPayment, setShowPayment] = useState(false);
   const [pendingAmount, setPendingAmount] = useState(0);
 
-  // Sync internal balance with prop
   useEffect(() => {
     setBalance(initialBalance);
   }, [initialBalance]);
-
-  // Initialize background floating coins
-  useEffect(() => {
-    const initialCoins = Array.from({ length: 8 }).map((_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      delay: Math.random() * 5
-    }));
-    setCoins(initialCoins);
-  }, []);
 
   const initiatePayment = (amount: number) => {
     setPendingAmount(amount);
@@ -657,7 +708,6 @@ const PiggyBankInteract: React.FC<{
   };
 
   const handlePaymentSuccess = async () => {
-    // Add funds via service
     await saveboxService.addTransaction(currentUser, {
       id: Date.now().toString(),
       title: "Piggy Bank Feed",
@@ -666,18 +716,8 @@ const PiggyBankInteract: React.FC<{
       type: 'credit',
       category: 'Savings'
     });
-
     setIsAnimating(true);
-
-    // Trigger click coin animation
-    const newId = Date.now();
-    setClickCoins(prev => [...prev, { id: newId, left: Math.random() * 60 + 20 }]);
-
-    // Reset animations
-    setTimeout(() => setIsAnimating(false), 600);
-    setTimeout(() => {
-      setClickCoins(prev => prev.filter(c => c.id !== newId));
-    }, 1000);
+    setTimeout(() => setIsAnimating(false), 800);
   };
 
   const handleMainButtonFeed = () => {
@@ -690,12 +730,9 @@ const PiggyBankInteract: React.FC<{
     }
   };
 
-  // Dynamic Base Scale Calculation
   const maxGrowthBalance = 100000;
   const growthRatio = Math.min(Math.max(0, balance) / maxGrowthBalance, 1);
-  const baseScale = 1 + (growthRatio * 0.35);
-
-  const displayCustomAmount = !isNaN(parseInt(customAmount)) && parseInt(customAmount) > 0 ? customAmount : "500";
+  const baseScale = 1 + (growthRatio * 0.2);
 
   return (
     <>
@@ -708,134 +745,64 @@ const PiggyBankInteract: React.FC<{
         phoneNumber={currentUser}
       />
 
-      <div className={`relative flex flex-col items-center w-full ${fullScreen ? 'min-h-full pt-2 sm:pt-6 pb-28 justify-start' : 'h-full justify-center overflow-hidden rounded-3xl bg-white border border-gray-100 shadow-sm p-8'}`}>
+      <div className={`relative flex flex-col items-center justify-center w-full h-full overflow-hidden p-12 transition-all duration-700 ${isAnimating ? 'bg-emerald-500/5' : ''}`}>
 
-        {/* Background decoration */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-[20%] -right-[20%] w-[80%] h-[50%] bg-emerald-100/40 rounded-full blur-3xl"></div>
-          <div className="absolute top-[40%] -left-[20%] w-[60%] h-[40%] bg-teal-100/40 rounded-full blur-3xl"></div>
-
-          {coins.map((coin) => (
-            <div
-              key={coin.id}
-              className="absolute text-xl animate-float-slow opacity-60 text-yellow-400 drop-shadow-sm"
-              style={{
-                left: `${coin.x}%`,
-                top: `${coin.y}%`,
-                animationDelay: `${coin.delay}s`
-              }}
-            >
-              🪙
-            </div>
-          ))}
+        {/* Immersive Atmosphere */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-400/10 rounded-full blur-[120px] animate-pulse-slow"></div>
+          <div className={`absolute inset-0 transition-opacity duration-700 ${isAnimating ? 'opacity-100' : 'opacity-0'}`}>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/20 rounded-full blur-[160px]"></div>
+          </div>
         </div>
 
-        {clickCoins.map(coin => (
-          <div
-            key={coin.id}
-            className="absolute top-1/2 text-4xl animate-float-up pointer-events-none z-30 filter drop-shadow-lg"
-            style={{ left: `${coin.left}%` }}
-          >
-            💰
-          </div>
-        ))}
+        {/* Main Stage */}
+        <div className="relative z-10 w-full max-w-[400px] aspect-square flex flex-col items-center justify-center group">
 
-        <div className="relative w-full max-w-[200px] sm:max-w-[280px] aspect-square mb-2 sm:mb-6 flex items-center justify-center z-10 shrink-0">
+          <PiggySvg scale={baseScale} isAnimating={isAnimating} />
 
-          {isAnimating && (
-            <div className="absolute inset-0 m-auto w-full h-full rounded-full border-emerald-400 animate-burst pointer-events-none z-0"></div>
-          )}
-
-          <div
-            className={`absolute top-0 z-20 transition-all duration-500 ease-spring origin-bottom`}
-            style={{
-              transform: `translateY(${isAnimating ? '-40px' : '-55px'}) scale(${baseScale}) rotate(${isAnimating ? '15deg' : '0deg'})`
-            }}
-          >
-            <Crown className="w-14 h-14 text-yellow-400 fill-yellow-400 drop-shadow-lg" />
+          <div className="text-center mt-12 mb-10 w-full animate-fade-in">
+            <h2 className="text-6xl font-black text-slate-950 tracking-tighter mb-2 italic">₹{balance.toLocaleString()}</h2>
+            <div className="flex items-center justify-center space-x-3">
+              <div className="px-3 py-1 bg-emerald-100 text-[10px] font-black uppercase tracking-widest text-emerald-600 rounded-full">Active Wallet</div>
+              <div className="flex items-center text-[10px] font-black text-slate-400 space-x-1">
+                <Flame className="w-3 h-3 text-orange-500" />
+                <span>12 DAY STREAK</span>
+              </div>
+            </div>
           </div>
 
-          <div
-            className={`absolute inset-8 bg-emerald-400/20 rounded-full blur-3xl transition-all duration-500 ${isAnimating ? 'bg-emerald-400/50 scale-125' : 'animate-pulse-slow'}`}
-          ></div>
-
-          <div
-            className="relative z-10 w-full h-full flex items-center justify-center transition-transform duration-700 ease-spring"
-            style={{ transform: `scale(${baseScale})` }}
-          >
-            <div className={`w-full h-full flex items-center justify-center ${isAnimating ? 'animate-happy' : ''}`}>
-              <img
-                src={customImage || "https://cdn3d.iconscout.com/3d/premium/thumb/piggy-bank-5665809-4721798.png"}
-                alt="Piggy Bank"
-                className="w-[90%] h-[90%] object-contain drop-shadow-2xl"
+          {/* Quick Action Dock */}
+          <div className="w-full max-w-sm flex flex-col gap-4 animate-slide-up">
+            <div className="relative group">
+              <input
+                type="number"
+                value={customAmount}
+                onChange={(e) => setCustomAmount(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleMainButtonFeed()}
+                placeholder="Enter amount to feed..."
+                className="w-full px-8 py-5 bg-white border border-slate-100 rounded-[2rem] text-xl font-black text-slate-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 placeholder:text-slate-200 text-center shadow-xl shadow-slate-200/50 transition-all font-display"
               />
-            </div>
-          </div>
-
-          <div className="absolute top-[10%] right-[0%] w-12 h-12 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-full shadow-lg border-2 border-white flex items-center justify-center animate-bounce-slow z-20">
-            <span className="text-yellow-900 font-bold text-lg">₹</span>
-          </div>
-          <div className="absolute bottom-[10%] left-[0%] w-8 h-8 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-full shadow-lg border-2 border-white flex items-center justify-center animate-bounce-slower z-20">
-            <span className="text-yellow-900 font-bold text-xs">₹</span>
-          </div>
-        </div>
-
-        <div className="text-center mb-4 sm:mb-6 relative w-full z-10 shrink-0">
-          <h1 className="text-5xl font-extrabold text-emerald-950 tracking-tight mb-2 sm:mb-3 transition-all font-display">
-            ₹{balance.toLocaleString()}
-          </h1>
-
-          <div className="flex items-center justify-center space-x-2 text-gray-600 mb-2 sm:mb-3">
-            <span className="text-base font-medium">Saved so far</span>
-            <Smartphone className="w-4 h-4 text-gray-800" />
-          </div>
-
-          <div className="inline-flex items-center space-x-2">
-            <span className="text-sm font-semibold text-gray-500">7-day saving streak</span>
-            <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
-          </div>
-        </div>
-
-        <div className="w-full max-w-sm px-4 sm:px-0 z-20 flex flex-col gap-3 mt-2 sm:mt-4 shrink-0">
-
-          <div className="relative group w-full">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <span className="text-emerald-600 font-bold">₹</span>
-            </div>
-            <input
-              type="number"
-              value={customAmount}
-              onChange={(e) => setCustomAmount(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleMainButtonFeed()}
-              placeholder="Enter custom amount..."
-              className="block w-full pl-8 pr-10 py-3 bg-white/60 backdrop-blur-md border border-gray-200 rounded-xl leading-5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition-all shadow-sm text-center font-bold text-lg appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            />
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-              <Plus className="w-5 h-5 text-emerald-500 opacity-50" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 w-full">
-            {[10, 20, 50, 100].map((amt) => (
               <button
-                key={amt}
-                onClick={() => initiatePayment(amt)}
-                className="bg-white/80 hover:bg-white text-emerald-900 font-bold py-3 rounded-xl border border-yellow-100 active:scale-95 transition-all shadow-sm text-base sm:text-lg relative overflow-hidden group backdrop-blur-sm pointer-events-auto"
+                onClick={handleMainButtonFeed}
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-emerald-500 text-white rounded-2xl hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/30 active:scale-90"
               >
-                <span className="relative z-10">₹{amt}</span>
+                <Plus className="w-6 h-6" />
               </button>
-            ))}
+            </div>
+
+            <div className="flex justify-between gap-3 px-2">
+              {[10, 50, 100, 500].map(amt => (
+                <button
+                  key={amt}
+                  onClick={() => initiatePayment(amt)}
+                  className="flex-1 py-4 glass text-xs font-black text-slate-400 uppercase tracking-widest rounded-2xl border border-white hover:bg-emerald-500 hover:text-white hover:border-emerald-400 transition-all active:scale-95"
+                >
+                  ₹{amt}
+                </button>
+              ))}
+            </div>
           </div>
-
-          <button
-            onClick={handleMainButtonFeed}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl shadow-lg shadow-emerald-200 active:scale-95 transition-all flex flex-col items-center justify-center group relative overflow-hidden pointer-events-auto"
-          >
-            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-            <span className="text-xl font-bold relative z-10">Feed the Pig (₹{displayCustomAmount})</span>
-          </button>
         </div>
-
       </div>
     </>
   );
@@ -844,82 +811,6 @@ const PiggyBankInteract: React.FC<{
 // ==========================================
 // COMPONENT HELPERS
 // ==========================================
-
-const StatCard: React.FC<{
-  label: string;
-  value: string;
-  trend?: string;
-  trendUp?: boolean;
-  subtext?: string;
-  icon: React.ReactNode;
-  color: string;
-}> = ({ label, value, trend, trendUp, subtext, icon, color }) => (
-  <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
-    <div className="flex justify-between items-start mb-4">
-      <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center shadow-md`}>
-        {icon}
-      </div>
-      {trend && (
-        <span className={`flex items-center text-xs font-bold px-2 py-1 rounded-lg ${trendUp ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>
-          {trendUp ? <ArrowUpRight className="w-3 h-3 mr-1" /> : <ArrowDownLeft className="w-3 h-3 mr-1" />}
-          {trend}
-        </span>
-      )}
-    </div>
-    <p className="text-gray-500 text-sm font-medium mb-1">{label}</p>
-    <h3 className="text-2xl font-bold text-gray-900">{value}</h3>
-    {subtext && <p className="text-xs text-gray-400 mt-2 font-medium">{subtext}</p>}
-  </div>
-);
-
-const GoalCard: React.FC<{
-  title: string;
-  target: number;
-  current: number;
-  icon: React.ReactNode;
-  bg: string;
-  bar: string;
-}> = ({ title, target, current, icon, bg, bar }) => {
-  const progress = target > 0 ? Math.min((current / target) * 100, 100) : 0;
-  return (
-    <div className="flex items-center p-4 bg-gray-50 rounded-2xl border border-gray-100">
-      <div className={`w-12 h-12 rounded-xl ${bar} flex items-center justify-center shadow-sm mr-4`}>
-        {icon}
-      </div>
-      <div className="flex-1">
-        <div className="flex justify-between mb-1">
-          <span className="font-bold text-gray-900 text-sm">{title}</span>
-          <span className="text-xs font-bold text-gray-500">{Math.round(progress)}%</span>
-        </div>
-        <div className="w-full bg-gray-200 rounded-full h-2">
-          <div className={`h-2 rounded-full ${bar}`} style={{ width: `${progress}%` }}></div>
-        </div>
-        <div className="flex justify-between mt-1">
-          <span className="text-[10px] text-gray-400">₹{current.toLocaleString()}</span>
-          <span className="text-[10px] text-gray-400">₹{target.toLocaleString()}</span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const SidebarItem: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}> = ({ icon, label, active, onClick }) => (
-  <button
-    onClick={onClick}
-    className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${active ? 'bg-emerald-50 text-emerald-600 font-bold shadow-sm' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium'
-      }`}
-  >
-    {React.cloneElement(icon as React.ReactElement, {
-      className: `w-5 h-5 ${active ? 'text-emerald-600' : 'text-gray-400'}`,
-    })}
-    <span>{label}</span>
-  </button>
-);
 
 // ==========================================
 // DESKTOP DASHBOARD IMPLEMENTATION
@@ -946,6 +837,7 @@ interface DashboardProps {
 const DesktopDashboard: React.FC<DashboardProps> = ({ goals, transactions, piggyImage, balance, userName, currentUser, profile, onLogout, insightData, loadingInsight }) => {
   const [activeTab, setActiveTab] = useState('overview');
   const [showWithdraw, setShowWithdraw] = useState(false);
+  const navigate = useNavigate();
 
   const handleWithdrawSuccess = async (amount: number) => {
     await saveboxService.addTransaction(currentUser, {
@@ -958,118 +850,139 @@ const DesktopDashboard: React.FC<DashboardProps> = ({ goals, transactions, piggy
     });
   };
 
+  const navItems = [
+    { id: 'overview', label: 'Overview', icon: <Home className="w-5 h-5" /> },
+    { id: 'goals', label: 'My Goals', icon: <Target className="w-5 h-5" /> },
+    { id: 'history', label: 'History', icon: <History className="w-5 h-5" /> },
+    { id: 'analytics', label: 'Analytics', icon: <TrendingUp className="w-5 h-5" /> },
+  ];
+
   const renderContent = () => {
     switch (activeTab) {
-      case 'goals':
-        return <GoalsTab goals={goals} currentUser={currentUser} profile={profile} />;
-      case 'history':
-        return <TransactionsTab transactions={transactions} />;
-      case 'analytics':
-        return <AnalyticsTab />;
-      case 'profile':
-        return <ProfileTab setCustomPiggy={() => { }} />; // Read-only for now
+      case 'goals': return <GoalsTab goals={goals} currentUser={currentUser} profile={profile} />;
+      case 'history': return <TransactionsTab transactions={transactions} />;
+      case 'analytics': return <AnalyticsTab />;
+      case 'profile': return <ProfileTab setCustomPiggy={() => { }} />;
       case 'overview':
       default:
         return (
-          <div className="p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatCard
-                label="Total Balance"
-                value={`₹${balance.toLocaleString()}`}
-                trend="+12%"
-                trendUp={true}
-                icon={<Wallet className="w-6 h-6 text-white" />}
-                color="bg-emerald-500"
-              />
-              <StatCard
-                label="Monthly Savings"
-                value={`₹${transactions.filter(t => t.type === 'credit').reduce((a, b) => a + b.amount, 0).toLocaleString()}`}
-                trend="+5%"
-                trendUp={true}
-                icon={<TrendingUp className="w-6 h-6 text-white" />}
-                color="bg-blue-500"
-              />
-              <StatCard
-                label="Active Goals"
-                value={goals.length.toString()}
-                subtext={`${goals.filter(g => g.currentAmount >= g.targetAmount).length} completed`}
-                icon={<Target className="w-6 h-6 text-white" />}
-                color="bg-rose-500"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-              <div className="lg:col-span-2 min-h-[500px]">
-                <PiggyBankInteract initialBalance={balance} customImage={piggyImage} currentUser={currentUser} userName={userName} />
+          <div className="space-y-10 animate-in fade-in slide-in-from-bottom-6 duration-700">
+            {/* Top Stat Row: Now Spanning Full Width */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="bg-emerald-600 rounded-[2.5rem] p-8 text-white shadow-2xl shadow-emerald-500/20 group hover:-translate-y-1 transition-all">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60 mb-2">Total Savings</p>
+                <h3 className="text-4xl font-black italic tracking-tighter mb-4">₹{balance.toLocaleString()}</h3>
+                <div className="flex items-center text-[10px] font-bold bg-white/10 w-fit px-3 py-1 rounded-full">
+                  <ArrowUpRight className="w-3 h-3 mr-1" /> ACTIVE GROWTH
+                </div>
               </div>
 
-              <div className="space-y-6">
-
-                {/* AI Insight Card */}
-                <div className="relative group">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-pink-600 to-purple-600 rounded-[2rem] opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-tilt"></div>
-                  <div className="relative bg-gray-900 rounded-[1.7rem] p-6 text-white overflow-hidden">
-
-                    <div className="absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 bg-purple-500/30 rounded-full blur-3xl"></div>
-                    <div className="absolute bottom-0 left-0 -mb-8 -ml-8 w-32 h-32 bg-pink-500/30 rounded-full blur-3xl"></div>
-
-                    <div className="relative z-10">
-                      <div className="flex items-center space-x-2 mb-4">
-                        <Sparkles className="w-5 h-5 text-yellow-300 animate-pulse" />
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-purple-200">AI Financial Insight</h3>
-                      </div>
-
-                      <p className="text-lg font-medium leading-relaxed mb-4 text-white/95 min-h-[3.5rem]">
-                        {loadingInsight ? "Analyzing..." : insightData.insight}
-                      </p>
-
-                      {!loadingInsight && (
-                        <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10">
-                          <p className="text-xs text-gray-300 uppercase font-bold mb-1">Recommended Action</p>
-                          <p className="text-sm text-purple-100 mb-3">{insightData.suggestion}</p>
-                          <button className="w-full bg-white text-purple-900 font-bold py-2.5 rounded-lg text-sm hover:bg-purple-50 transition-colors flex items-center justify-center">
-                            {insightData.actionLabel}
-                            <ChevronRight className="w-4 h-4 ml-1" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+              <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800 shadow-xl group hover:-translate-y-1 transition-all">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">Total Goals</p>
+                <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter mb-4">₹{(goals.reduce((a, b) => a + b.targetAmount, 0)).toLocaleString()}</h3>
+                <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full w-2/3"></div>
                 </div>
+              </div>
 
-                <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
-                  <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-xl font-bold text-gray-900">Your Goals</h3>
-                    <button
-                      onClick={() => setActiveTab('goals')}
-                      className="text-emerald-600 text-sm font-bold hover:underline"
-                    >
-                      View All
-                    </button>
+              <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-2xl group hover:-translate-y-1 transition-all">
+                <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] mb-2">Active Streak</p>
+                <h3 className="text-4xl font-black italic tracking-tighter mb-4">12 DAYS</h3>
+                <div className="flex items-center text-[10px] font-bold text-emerald-400">
+                  <Flame className="w-3 h-3 mr-1" /> SAVING HOT
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800 shadow-xl group hover:-translate-y-1 transition-all">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">Monthly Saved</p>
+                <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter mb-4">₹{(transactions.filter(t => t.type === 'credit').reduce((a, b) => a + b.amount, 0)).toLocaleString()}</h3>
+                <div className="flex items-center text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 w-fit px-3 py-1 rounded-full">
+                  <TrendingUp className="w-3 h-3 mr-1" /> +15% vs Last Mo
+                </div>
+              </div>
+            </div>
+
+            {/* Main Content Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+              {/* Left Column: The Main Stage */}
+              <div className="md:col-span-8">
+                <div className="relative min-h-[650px] h-full flex flex-col rounded-[3.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden">
+                  <div className="absolute top-8 left-10 z-10 flex items-center space-x-3">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <h2 className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Live Vault Stage</h2>
                   </div>
-                  <div className="space-y-6">
-                    {goals.length === 0 ? (
-                      <p className="text-gray-400 text-sm text-center">No goals yet. Start saving!</p>
-                    ) : (
-                      goals.slice(0, 3).map((g, i) => (
-                        <GoalCard
-                          key={g.id}
-                          title={g.title}
-                          target={g.targetAmount}
-                          current={balance} // Linking balance to goal progress
-                          icon={g.icon === 'smartphone' ? <Smartphone className="w-5 h-5 text-white" /> : g.icon === 'flame' ? <Flame className="w-5 h-5 text-white" /> : <Crown className="w-5 h-5 text-white" />}
-                          bg={g.color?.replace('500', '100') || 'bg-gray-100'}
-                          bar={g.color || 'bg-gray-500'}
-                        />
-                      ))
+                  <PiggyBankInteract initialBalance={balance} customImage={piggyImage} currentUser={currentUser} userName={userName} />
+                </div>
+              </div>
+
+              {/* Right Column: AI & Goals Intelligence */}
+              <div className="md:col-span-4 flex flex-col gap-10">
+                {/* AI Card */}
+                <div className="relative group">
+                  <div className="absolute -inset-1 bg-gradient-to-r from-emerald-400 to-teal-600 rounded-[3rem] opacity-25 group-hover:opacity-100 transition duration-1000 blur-2xl"></div>
+                  <div className="relative bg-slate-950 rounded-[3rem] p-8 text-white overflow-hidden shadow-2xl">
+                    <div className="flex items-center space-x-3 mb-8">
+                      <div className="p-3 bg-emerald-500 rounded-2xl shadow-lg shadow-emerald-500/20">
+                        <Sparkles className="w-5 h-5 text-white" />
+                      </div>
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500">AI Intelligence</h3>
+                    </div>
+                    <p className="text-2xl font-black leading-tight mb-10 min-h-[5rem] italic tracking-tight">
+                      {loadingInsight ? (
+                        <span className="animate-pulse opacity-50">Synthesizing data...</span>
+                      ) : insightData.insight}
+                    </p>
+                    {!loadingInsight && (
+                      <div className="space-y-6">
+                        <div className="p-6 bg-white/5 rounded-3xl border border-white/10 backdrop-blur-xl">
+                          <p className="text-[10px] text-emerald-500 font-black uppercase tracking-widest mb-3">Next Step</p>
+                          <p className="text-md text-slate-300 font-medium leading-relaxed">{insightData.suggestion}</p>
+                        </div>
+                        <button className="w-full bg-emerald-500 hover:bg-emerald-600 py-5 rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center group shadow-xl shadow-emerald-500/20">
+                          Take Action
+                          <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
 
+                {/* Compact Goals Card */}
+                <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-xl flex-1 flex flex-col">
+                  <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-2xl font-black italic tracking-tighter text-slate-950 dark:text-white">Milestones</h3>
+                    <button onClick={() => setActiveTab('goals')} className="p-2 bg-slate-50 dark:bg-slate-800 rounded-xl hover:bg-emerald-50 transition-all text-emerald-600">
+                      <Plus className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-8 flex-1">
+                    {goals.length === 0 ? (
+                      <div className="flex-1 flex flex-col items-center justify-center opacity-30">
+                        <Target className="w-12 h-12 mb-4" />
+                        <p className="text-[10px] font-black uppercase tracking-widest">No goals set</p>
+                      </div>
+                    ) : (
+                      goals.slice(0, 3).map((g) => (
+                        <div key={g.id} className="group cursor-pointer">
+                          <div className="flex justify-between items-end mb-3">
+                            <div>
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{g.category}</p>
+                              <h4 className="text-lg font-black text-slate-900 dark:text-white">{g.title}</h4>
+                            </div>
+                            <span className="text-sm font-black text-emerald-600 tracking-tighter italic">72%</span>
+                          </div>
+                          <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div className={`h-full ${g.color || 'bg-emerald-500'} rounded-full transition-all duration-1000`} style={{ width: '72%' }}></div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <button onClick={() => setActiveTab('goals')} className="w-full mt-10 py-5 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-3xl text-[10px] font-black uppercase tracking-[0.3em] text-slate-300 hover:border-emerald-500 hover:text-emerald-500 transition-all">
+                    Show Roadmap
+                  </button>
+                </div>
               </div>
-
             </div>
           </div>
         );
@@ -1077,90 +990,68 @@ const DesktopDashboard: React.FC<DashboardProps> = ({ goals, transactions, piggy
   };
 
   return (
-    <div className="flex w-full h-full">
-      {/* Sidebar */}
-      <aside className="w-72 bg-white border-r border-gray-200 flex flex-col h-full">
-        <div className="p-8 flex items-center space-x-3">
-          <div className="bg-emerald-500 p-2 rounded-xl">
-            <LayoutDashboard className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">SaveBox</span>
-        </div>
+    <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 flex flex-col selection:bg-emerald-500 selection:text-white">
+      <WithdrawModal
+        isOpen={showWithdraw}
+        onClose={() => setShowWithdraw(false)}
+        onSuccess={handleWithdrawSuccess}
+        currentBalance={balance}
+        userName={userName}
+        phoneNumber={currentUser}
+      />
 
-        <nav className="flex-1 px-4 py-6 space-y-2">
-          <SidebarItem icon={<Home />} label="Overview" active={activeTab === 'overview'} onClick={() => setActiveTab('overview')} />
-          <SidebarItem icon={<Target />} label="My Goals" active={activeTab === 'goals'} onClick={() => setActiveTab('goals')} />
-          <SidebarItem icon={<History />} label="Transactions" active={activeTab === 'history'} onClick={() => setActiveTab('history')} />
-          <div className="pt-4 pb-2 px-4">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Actions</p>
-          </div>
-          <button
-            onClick={() => setShowWithdraw(true)}
-            className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium"
-          >
-            <ArrowDownLeft className="w-5 h-5 text-gray-400" />
-            <span>Withdraw Money</span>
-          </button>
-        </nav>
-
-        <div className="p-4 mt-auto">
-          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-4 border border-emerald-100 mb-4">
-            <div className="flex items-center space-x-3 mb-2">
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-emerald-700 font-bold shadow-sm">
-                {userName.charAt(0).toUpperCase()}
+      {/* Unified Dashboard Header */}
+      <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-950/70 backdrop-blur-2xl border-b border-slate-100 dark:border-slate-800/50">
+        <div className="w-full px-10 py-4 flex justify-between items-center">
+          <div className="flex items-center space-x-12">
+            <div className="flex items-center space-x-3 group cursor-pointer" onClick={() => setActiveTab('overview')}>
+              <div className="p-2 bg-emerald-500 rounded-xl shadow-lg shadow-emerald-500/20 group-hover:rotate-12 transition-all">
+                <PiggyBank className="w-6 h-6 text-white" />
               </div>
-              <div>
-                <p className="text-sm font-bold text-gray-900">{userName}</p>
-                <p className="text-xs text-gray-500">Verified Member</p>
-              </div>
+              <span className="text-2xl font-black tracking-tighter text-slate-950 dark:text-white">SaveBox</span>
             </div>
+
+            {/* In-Header Navigation */}
+            <nav className="hidden md:flex items-center space-x-2">
+              {navItems.map(item => (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex items-center space-x-2 px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === item.id
+                    ? 'bg-slate-950 text-white shadow-xl dark:bg-white dark:text-slate-950'
+                    : 'text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-900'
+                    }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
           </div>
-          <button
-            onClick={onLogout}
-            className="flex items-center space-x-3 px-4 py-3 text-gray-500 hover:text-red-500 transition-colors w-full rounded-xl hover:bg-red-50"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Sign Out</span>
-          </button>
+
+          <div className="flex items-center space-x-6">
+            <div className="hidden md:flex flex-col items-end">
+              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Verified Member</p>
+              <p className="text-xs font-black text-slate-900 dark:text-white">{userName}</p>
+            </div>
+
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center group cursor-pointer hover:bg-emerald-500 transition-all overflow-hidden border border-slate-200 dark:border-slate-700">
+              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`} alt="Profile" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+            </div>
+
+            <div className="h-8 w-px bg-slate-100 dark:bg-slate-800 mx-2"></div>
+
+            <button
+              onClick={onLogout}
+              className="p-3 bg-rose-50 dark:bg-rose-900/10 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all group shadow-sm shadow-rose-200/50"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-gray-50/50">
-        <header className="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center sticky top-0 z-20">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 capitalize">{activeTab.replace('-', ' ')}</h1>
-            <p className="text-sm text-gray-500">Welcome back, let's save some money today.</p>
-          </div>
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => setShowWithdraw(true)}
-              className="px-5 py-2.5 rounded-xl font-medium border border-gray-200 hover:bg-gray-50 transition-all flex items-center text-gray-700"
-            >
-              <ArrowDownLeft className="w-4 h-4 mr-2" /> Withdraw
-            </button>
-            <button className="p-2.5 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-600 relative transition-colors">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2.5 w-2 h-2 bg-rose-500 rounded-full border border-white"></span>
-            </button>
-            <button
-              onClick={() => setActiveTab('goals')}
-              className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-medium shadow-lg shadow-emerald-200 hover:bg-emerald-700 hover:shadow-xl transition-all flex items-center"
-            >
-              <Plus className="w-4 h-4 mr-2" /> New Goal
-            </button>
-          </div>
-        </header>
-
-        <WithdrawModal
-          isOpen={showWithdraw}
-          onClose={() => setShowWithdraw(false)}
-          onSuccess={handleWithdrawSuccess}
-          currentBalance={balance}
-          userName={userName}
-          phoneNumber={currentUser}
-        />
-
+      <main className="flex-1 w-full px-10 py-10">
         {renderContent()}
       </main>
     </div>
@@ -1198,7 +1089,7 @@ const MobileDashboard: React.FC<DashboardProps> = ({ goals, transactions, piggyI
   };
 
   return (
-    <div className="relative h-full bg-white flex flex-col font-sans text-gray-900">
+    <div className="relative h-full bg-slate-50 dark:bg-slate-950 flex flex-col font-sans text-slate-900 transition-colors duration-500">
       <WithdrawModal
         isOpen={showWithdraw}
         onClose={() => setShowWithdraw(false)}
@@ -1207,75 +1098,86 @@ const MobileDashboard: React.FC<DashboardProps> = ({ goals, transactions, piggyI
         userName={userName}
         phoneNumber={currentUser}
       />
+
       {/* Header */}
-      <header className="px-6 pt-6 pb-2 flex justify-between items-center bg-white sticky top-0 z-40">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-gray-900 flex items-center justify-center text-white shadow-lg">
-            <User className="w-5 h-5" />
+      <header className="px-6 pt-8 pb-4 flex justify-between items-center bg-transparent sticky top-0 z-40 backdrop-blur-md">
+        <div className="flex items-center space-x-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+            <User className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Hey, {userName.split(' ')[0]}!👋</h1>
-            <div className="flex items-center text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-              <Sparkles className="w-3 h-3 text-yellow-500 mr-1" /> Premium Saver
+            <h1 className="text-xl font-black tracking-tight dark:text-white">Hey, {userName.split(' ')[0]}!</h1>
+            <div className="flex items-center text-[10px] text-emerald-600 dark:text-emerald-400 font-black uppercase tracking-widest mt-0.5">
+              <Sparkles className="w-3 h-3 mr-1" /> Premium Saver
             </div>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3">
           <button
             onClick={() => setShowWithdraw(true)}
-            className="p-2.5 bg-gray-100 rounded-xl hover:bg-gray-200 transition-all text-gray-900"
+            className="p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 text-slate-900 dark:text-white active:scale-90 transition-all"
           >
             <ArrowDownLeft className="w-5 h-5" />
           </button>
-          <button className="p-2.5 bg-gray-100 rounded-xl hover:bg-gray-200 transition-all text-gray-900 relative">
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white"></span>
-          </button>
         </div>
       </header>
-      <main className="flex-1 overflow-y-auto pb-24">
+
+      <main className="flex-1 overflow-y-auto pb-32">
         {activeTab === 'home' && (
-          <div className="flex flex-col h-full">
-            <div className="px-6 pb-6">
+          <div className="flex flex-col h-full animate-in fade-in duration-500">
+            <div className="px-6 mb-8">
               {/* AI Insight Card for Mobile */}
               <div className="relative group">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-pink-600 to-purple-600 rounded-3xl opacity-75 animate-tilt"></div>
-                <div className="relative bg-gray-900 rounded-[1.4rem] p-5 text-white overflow-hidden">
-                  <div className="flex items-center space-x-2 mb-3">
-                    <Sparkles className="w-4 h-4 text-yellow-300 animate-pulse" />
-                    <h3 className="text-[10px] font-bold uppercase tracking-wider text-purple-200">AI Financial Insight</h3>
+                <div className="absolute -inset-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-[2rem] opacity-30 shadow-xl"></div>
+                <div className="relative bg-slate-900 rounded-[2rem] p-6 text-white overflow-hidden shadow-2xl">
+                  <div className="flex items-center space-x-2 mb-4">
+                    <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
+                    <h3 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">AI Advice</h3>
                   </div>
-                  <p className="text-sm font-medium leading-relaxed mb-3 text-white/95">
+                  <p className="text-md font-bold leading-snug mb-4 text-white/95">
                     {loadingInsight ? "Analyzing..." : insightData.insight}
                   </p>
                   {!loadingInsight && (
-                    <div className="flex items-center justify-between gap-4 bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
-                      <div className="flex-1">
-                        <p className="text-[10px] text-gray-300 uppercase font-bold mb-0.5">Advice</p>
-                        <p className="text-xs text-purple-100 line-clamp-1">{insightData.suggestion}</p>
-                      </div>
-                      <button className="bg-white text-purple-900 font-bold px-3 py-1.5 rounded-lg text-[10px] hover:bg-purple-50 transition-colors shrink-0">
-                        {insightData.actionLabel}
-                      </button>
+                    <div className="bg-white/5 rounded-2xl p-4 border border-white/10 backdrop-blur-sm">
+                      <p className="text-[10px] text-emerald-400 font-black uppercase tracking-widest mb-1">Safe Tip</p>
+                      <p className="text-xs text-slate-300 font-medium line-clamp-2">{insightData.suggestion}</p>
                     </div>
                   )}
                 </div>
               </div>
             </div>
-            <PiggyBankInteract initialBalance={balance} fullScreen={true} customImage={piggyImage} currentUser={currentUser} userName={userName} />
+
+            <div className="flex-1 min-h-[400px]">
+              <PiggyBankInteract initialBalance={balance} fullScreen={true} customImage={piggyImage} currentUser={currentUser} userName={userName} />
+            </div>
           </div>
         )}
-        {activeTab === 'goals' && <GoalsTab goals={goals} currentUser={currentUser} profile={profile} />}
-        {activeTab === 'history' && <TransactionsTab transactions={transactions} />}
-        {/* {activeTab === 'profile' && <ProfileTab setCustomPiggy={setPiggyImage} />} */}
+
+        {activeTab === 'goals' && (
+          <div className="p-6 animate-in slide-in-from-right-4 duration-500">
+            <GoalsTab goals={goals} currentUser={currentUser} profile={profile} />
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <div className="p-6 animate-in slide-in-from-right-4 duration-500">
+            <TransactionsTab transactions={transactions} />
+          </div>
+        )}
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-3 pb-6 z-50 safe-area-bottom">
-        <div className="flex justify-between items-center max-w-sm mx-auto">
+      {/* Bottom Nav */}
+      <div className="fixed bottom-6 left-6 right-6 z-50">
+        <div className="glass shadow-2xl shadow-emerald-500/10 rounded-[2.5rem] px-8 py-4 flex justify-between items-center max-w-sm mx-auto border border-emerald-500/10">
           <NavItem icon={<Home />} label="Home" active={activeTab === 'home'} onClick={() => setActiveTab('home')} />
           <NavItem icon={<Target />} label="Goals" active={activeTab === 'goals'} onClick={() => setActiveTab('goals')} />
           <NavItem icon={<History />} label="History" active={activeTab === 'history'} onClick={() => setActiveTab('history')} />
-          {/* <NavItem icon={<User />} label="Profile" active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} /> */}
+          <button
+            onClick={() => setActiveTab('goals')}
+            className="w-12 h-12 bg-emerald-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/40 active:scale-90 transition-all"
+          >
+            <Plus className="w-6 h-6" />
+          </button>
         </div>
       </div>
     </div>
